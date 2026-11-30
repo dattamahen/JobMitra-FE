@@ -89,9 +89,9 @@ export class JobSearchPage implements OnInit {
 	private jobMap = new Map<string, JobListing>();
 	filterOptions: any = {};
 	isLoading = signal(true);
-	totalJobs = 0;
+	totalJobs = signal(0);
 	currentPage = signal(1);
-	perPage = 5;
+	perPage = 10;
 	filterConfig = signal<JobFilterConfig>({
 		searchQuery: '',
 		selectedLocation: 'all',
@@ -99,67 +99,50 @@ export class JobSearchPage implements OnInit {
 		selectedEmploymentType: 'all'
 	});
 
+	// For regular jobs: client-side filter+sort on the fetched page
 	filteredJobListings = computed(() => {
 		const jobs = this.jobListings();
+		if (this.source() === 'internal_jobs') return jobs; // server handles filtering
 		const config = this.filterConfig();
-		
-		if (!jobs || jobs.length === 0) return [];
-		
-		const filtered = jobs.filter(job => {
-			// 1. Status Filter: only apply to regular jobs; internal jobs use is_active
-			if (this.source() !== 'internal_jobs' && job.status && ['expired', 'closed', 'filled'].includes(job.status)) return false;
-			if (this.source() === 'internal_jobs' && job.is_active === false) return false;
-
-			// 2. SKILL-BASED FILTERING: Now handled in backend (jobs already filtered by >=2 skill matches)
-			// No need for frontend skill filtering since backend enforces the rule
-
-			// 3. Search Query Filter
-			if (config.searchQuery) {
-				const query = config.searchQuery.toLowerCase();
-				const matchesSearch = 
-					job.title.toLowerCase().includes(query) ||
-					job.company.toLowerCase().includes(query) ||
-					job.description.toLowerCase().includes(query) ||
-					job.skills_required?.some(s => s.toLowerCase().includes(query));
-				if (!matchesSearch) return false;
-			}
-			
-			// 4. Location Filter
-			if (config.selectedLocation !== 'all') {
-				const jobLocation = this.formatLocation(job).toLowerCase().replace(' ', '-');
-				if (!jobLocation.includes(config.selectedLocation)) return false;
-			}
-			
-			// 5. Experience Level Filter
-			if (config.selectedExperience !== 'all') {
-				if (job.experience_level?.toLowerCase().replace(' ', '-') !== config.selectedExperience) return false;
-			}
-			
-			// 6. Employment Type Filter
-			if (config.selectedEmploymentType !== 'all') {
-				if (job.employment_type?.toLowerCase().replace(' ', '-') !== config.selectedEmploymentType) return false;
-			}
-			
-			return true;
-		});
-
-		// Sort: match score desc, then posted date desc (backend already sorts by match_score)
-		return filtered.sort((a, b) => {
-			const scoreA = (a as any).match_score || 0;
-			const scoreB = (b as any).match_score || 0;
-			if (scoreB !== scoreA) return scoreB - scoreA;
-			return Date.parse(b.posted_date) - Date.parse(a.posted_date);
-		});
+		if (!jobs.length) return [];
+		return jobs
+			.filter(job => {
+				if (job.status && ['expired', 'closed', 'filled'].includes(job.status)) return false;
+				if (config.searchQuery) {
+					const q = config.searchQuery.toLowerCase();
+					if (!job.title.toLowerCase().includes(q) &&
+						!job.company.toLowerCase().includes(q) &&
+						!job.description.toLowerCase().includes(q) &&
+						!job.skills_required?.some(s => s.toLowerCase().includes(q))) return false;
+				}
+				if (config.selectedLocation !== 'all') {
+					if (!this.formatLocation(job).toLowerCase().replace(' ', '-').includes(config.selectedLocation)) return false;
+				}
+				if (config.selectedExperience !== 'all') {
+					if (job.experience_level?.toLowerCase().replace(' ', '-') !== config.selectedExperience) return false;
+				}
+				if (config.selectedEmploymentType !== 'all') {
+					if (job.employment_type?.toLowerCase().replace(' ', '-') !== config.selectedEmploymentType) return false;
+				}
+				return true;
+			})
+			.sort((a, b) => {
+				const scoreA = (a as any).match_score || 0;
+				const scoreB = (b as any).match_score || 0;
+				if (scoreB !== scoreA) return scoreB - scoreA;
+				return Date.parse(b.posted_date) - Date.parse(a.posted_date);
+			});
 	});
 
 	paginatedJobs = computed(() => {
+		if (this.source() === 'internal_jobs') return this.jobListings(); // already paginated by server
 		const all = this.filteredJobListings();
-		const page = this.currentPage();
-		const start = (page - 1) * this.perPage;
+		const start = (this.currentPage() - 1) * this.perPage;
 		return all.slice(start, start + this.perPage);
 	});
 
 	totalPages = computed(() => {
+		if (this.source() === 'internal_jobs') return Math.ceil(this.totalJobs() / this.perPage) || 1;
 		return Math.ceil(this.filteredJobListings().length / this.perPage) || 1;
 	});
 
@@ -179,11 +162,24 @@ export class JobSearchPage implements OnInit {
 		this.loadJobs();
 	}
 
+	private buildInternalJobFilters(): object {
+		const config = this.filterConfig();
+		const filters: Record<string, string | number | undefined> = {
+			page: this.currentPage(),
+			per_page: this.perPage,
+		};
+		if (config.searchQuery) filters['keywords'] = config.searchQuery;
+		if (config.selectedLocation !== 'all') filters['location'] = config.selectedLocation;
+		if (config.selectedExperience !== 'all') filters['experience_level'] = config.selectedExperience;
+		if (config.selectedEmploymentType !== 'all') filters['employment_type'] = config.selectedEmploymentType;
+		return filters;
+	}
+
 	private loadJobs(): void {
 		this.isLoading.set(true);
 
 		if (this.source() === 'internal_jobs') {
-			from(this.internalJobService.searchJobs({ per_page: 100 }))
+			from(this.internalJobService.searchJobs(this.buildInternalJobFilters()))
 				.pipe(takeUntilDestroyed(this.destroyRef))
 				.subscribe({
 					next: (response) => {
@@ -191,12 +187,10 @@ export class JobSearchPage implements OnInit {
 						this.jobListings.set(jobs);
 						this.jobMap.clear();
 						jobs.forEach(job => this.jobMap.set(job.job_id, job));
-						this.currentPage.set(1);
+						this.totalJobs.set(response.total_count);
 						this.isLoading.set(false);
 					},
-					error: (err) => {
-					this.isLoading.set(false);
-				}
+					error: () => this.isLoading.set(false),
 				});
 			return;
 		}
@@ -210,7 +204,7 @@ export class JobSearchPage implements OnInit {
 					this.jobListings.set(jobs);
 					this.jobMap.clear();
 					jobs.forEach(job => this.jobMap.set(job.job_id, job));
-					this.totalJobs = this.filteredJobListings().length;
+					this.totalJobs.set(this.filteredJobListings().length);
 					this.currentPage.set(1);
 					if ((response as any).message) {
 						this.snackBar.open((response as any).message, this.TEXT.snackbar.close, { duration: 5000 });
@@ -327,12 +321,19 @@ export class JobSearchPage implements OnInit {
 	onFilterChange(config: JobFilterConfig): void {
 		this.filterConfig.set(config);
 		this.currentPage.set(1);
-		this.totalJobs = this.filteredJobListings().length;
+		if (this.source() === 'internal_jobs') {
+			this.loadJobs();
+		} else {
+			this.totalJobs.set(this.filteredJobListings().length);
+		}
 	}
 
 	goToPage(page: number): void {
 		if (page < 1 || page > this.totalPages()) return;
 		this.currentPage.set(page);
+		if (this.source() === 'internal_jobs') {
+			this.loadJobs();
+		}
 	}
 
 	toggleJobExpansion(jobId: string): void {
