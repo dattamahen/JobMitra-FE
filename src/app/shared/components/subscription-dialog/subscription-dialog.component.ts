@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { CreditsService, SubscriptionPlan } from '../../../services/credits.service';
+import { ApiService } from '../../../services/api.service';
 import { MotivationBannerComponent } from '../motivation-banner/motivation-banner.component';
 import { SUBSCRIPTION_DIALOG_TEXT } from '../../../data/shared-components-data';
 
@@ -26,6 +27,7 @@ export class SubscriptionDialogComponent implements OnInit {
 	private dialogRef = inject(MatDialogRef<SubscriptionDialogComponent>);
 	private creditsService = inject(CreditsService);
 	private snackBar = inject(MatSnackBar);
+	private api = inject(ApiService);
 	private data: SubscriptionDialogData | null = inject(MAT_DIALOG_DATA, { optional: true });
 
 	get TEXT() {
@@ -35,6 +37,7 @@ export class SubscriptionDialogComponent implements OnInit {
 	}
 
 	get isInternalJobsContext(): boolean { return this.data?.context === 'internal_jobs'; }
+	get creditsNote(): string | undefined { return (this.TEXT as any).creditsNote; }
 
 	loading = signal(false);
 	plan = signal<SubscriptionPlan | null>(null);
@@ -51,7 +54,7 @@ export class SubscriptionDialogComponent implements OnInit {
 		this.loading.set(true);
 		try {
 			const { payment_url } = await this.creditsService.createPaymentLink();
-			window.open(payment_url, '_blank');
+			window.open(payment_url ?? '', '_blank');
 			this.dialogRef.close(false);
 		} catch {
 			this.snackBar.open('Failed to create payment link. Try again.', 'OK', { duration: 3000 });
@@ -61,6 +64,9 @@ export class SubscriptionDialogComponent implements OnInit {
 	}
 
 	close() {
+		if (this.isInternalJobsContext) {
+			this.api.post('/api/v1/subscription/declined', {}).subscribe({ error: () => {} });
+		}
 		this.dialogRef.close(false);
 	}
 }

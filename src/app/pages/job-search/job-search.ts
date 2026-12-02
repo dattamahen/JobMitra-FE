@@ -5,7 +5,7 @@ import { from } from 'rxjs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { UiPaginationBarComponent } from '../../shared/ui';
+import { UiPaginationBarComponent, UiDialogComponent } from '../../shared/ui';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -99,52 +99,10 @@ export class JobSearchPage implements OnInit {
 		selectedEmploymentType: 'all'
 	});
 
-	// For regular jobs: client-side filter+sort on the fetched page
-	filteredJobListings = computed(() => {
-		const jobs = this.jobListings();
-		if (this.source() === 'internal_jobs') return jobs; // server handles filtering
-		const config = this.filterConfig();
-		if (!jobs.length) return [];
-		return jobs
-			.filter(job => {
-				if (job.status && ['expired', 'closed', 'filled'].includes(job.status)) return false;
-				if (config.searchQuery) {
-					const q = config.searchQuery.toLowerCase();
-					if (!job.title.toLowerCase().includes(q) &&
-						!job.company.toLowerCase().includes(q) &&
-						!job.description.toLowerCase().includes(q) &&
-						!job.skills_required?.some(s => s.toLowerCase().includes(q))) return false;
-				}
-				if (config.selectedLocation !== 'all') {
-					if (!this.formatLocation(job).toLowerCase().replace(' ', '-').includes(config.selectedLocation)) return false;
-				}
-				if (config.selectedExperience !== 'all') {
-					if (job.experience_level?.toLowerCase().replace(' ', '-') !== config.selectedExperience) return false;
-				}
-				if (config.selectedEmploymentType !== 'all') {
-					if (job.employment_type?.toLowerCase().replace(' ', '-') !== config.selectedEmploymentType) return false;
-				}
-				return true;
-			})
-			.sort((a, b) => {
-				const scoreA = (a as any).match_score || 0;
-				const scoreB = (b as any).match_score || 0;
-				if (scoreB !== scoreA) return scoreB - scoreA;
-				return Date.parse(b.posted_date) - Date.parse(a.posted_date);
-			});
-	});
+	// Server handles all filtering and pagination for both sources
+	paginatedJobs = computed(() => this.jobListings());
 
-	paginatedJobs = computed(() => {
-		if (this.source() === 'internal_jobs') return this.jobListings(); // already paginated by server
-		const all = this.filteredJobListings();
-		const start = (this.currentPage() - 1) * this.perPage;
-		return all.slice(start, start + this.perPage);
-	});
-
-	totalPages = computed(() => {
-		if (this.source() === 'internal_jobs') return Math.ceil(this.totalJobs() / this.perPage) || 1;
-		return Math.ceil(this.filteredJobListings().length / this.perPage) || 1;
-	});
+	totalPages = computed(() => Math.ceil(this.totalJobs() / this.perPage) || 1);
 
 	constructor() {
 		this.filterOptions = {
@@ -175,6 +133,16 @@ export class JobSearchPage implements OnInit {
 		return filters;
 	}
 
+	private buildJobFilters(): JobSearchFilters {
+		const config = this.filterConfig();
+		const filters: JobSearchFilters = {};
+		if (config.searchQuery) filters.keywords = config.searchQuery;
+		if (config.selectedLocation !== 'all') filters.location = config.selectedLocation;
+		if (config.selectedExperience !== 'all') filters.experience_level = [config.selectedExperience as any];
+		if (config.selectedEmploymentType && config.selectedEmploymentType !== 'all') filters.employment_type = [config.selectedEmploymentType as any];
+		return filters;
+	}
+
 	private loadJobs(): void {
 		this.isLoading.set(true);
 
@@ -195,8 +163,7 @@ export class JobSearchPage implements OnInit {
 			return;
 		}
 
-		const filters: JobSearchFilters = {};
-		this.jobService.searchJobs(filters, 1, 100)
+		this.jobService.searchJobs(this.buildJobFilters(), this.currentPage(), this.perPage)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: (response) => {
@@ -204,8 +171,7 @@ export class JobSearchPage implements OnInit {
 					this.jobListings.set(jobs);
 					this.jobMap.clear();
 					jobs.forEach(job => this.jobMap.set(job.job_id, job));
-					this.totalJobs.set(this.filteredJobListings().length);
-					this.currentPage.set(1);
+					this.totalJobs.set(response.total_count);
 					if ((response as any).message) {
 						this.snackBar.open((response as any).message, this.TEXT.snackbar.close, { duration: 5000 });
 					}
@@ -321,19 +287,13 @@ export class JobSearchPage implements OnInit {
 	onFilterChange(config: JobFilterConfig): void {
 		this.filterConfig.set(config);
 		this.currentPage.set(1);
-		if (this.source() === 'internal_jobs') {
-			this.loadJobs();
-		} else {
-			this.totalJobs.set(this.filteredJobListings().length);
-		}
+		this.loadJobs();
 	}
 
 	goToPage(page: number): void {
 		if (page < 1 || page > this.totalPages()) return;
 		this.currentPage.set(page);
-		if (this.source() === 'internal_jobs') {
-			this.loadJobs();
-		}
+		this.loadJobs();
 	}
 
 	toggleJobExpansion(jobId: string): void {
@@ -551,13 +511,19 @@ export class JobSearchPage implements OnInit {
 	}
 
 	private showApplyConfirmationModal(jobId: string): void {
+		const job = this.getJobById(jobId);
+		const score = job?.match_percentage
+			? job.match_percentage
+			: job?.match_score ? parseFloat((job.match_score * 100).toFixed(2)) : 0;
 		const dialogRef = this.dialog.open(ApplyConfirmationDialog, {
-			width: '400px',
-			data: { jobId: jobId }
+			width: '520px',
+			data: { jobId, matchScore: score }
 		});
 
 		dialogRef.afterClosed().subscribe(result => {
-			if (result === 'apply') {
+			if (result === 'tailor') {
+				this.modifyCV(jobId);
+			} else if (result === 'apply') {
 				this.forceApplyForJob(jobId);
 			}
 		});
@@ -593,7 +559,7 @@ export class JobSearchPage implements OnInit {
 			return `${this.TEXT.matchAnalysis.analysisPrefix} ${job.match_percentage}${this.TEXT.matchAnalysis.matchSuffix}${levelText}`;
 		} else if (job?.match_score) {
 			// Show basic skill-based score from backend
-			return `Quick Match: ${job.match_score}% - Click for detailed analysis`;
+			return `Quick Match: ${(job.match_score * 100).toFixed(2)}% - Click for detailed analysis`;
 		}
 		return this.TEXT.matchAnalysis.default;
 	}
@@ -614,21 +580,25 @@ export class JobSearchPage implements OnInit {
 		};
 	}
 
+	private resolvedMatchScore(job: JobListing | undefined): number {
+		if (!job) return 0;
+		// match_percentage is already 0-100; match_score is 0.0-1.0
+		if (job.match_percentage) return job.match_percentage;
+		if (job.match_score) return parseFloat((job.match_score * 100).toFixed(2));
+		return 0;
+	}
+
 	getMatchScoreColor(jobId: string): string {
-		const job = this.getJobById(jobId);
-		const score = job?.match_percentage || job?.match_score || 0;
-		
+		const score = this.resolvedMatchScore(this.getJobById(jobId));
 		if (score >= 80) return 'success';
-		if (score >= 60) return 'primary'; 
+		if (score >= 60) return 'primary';
 		if (score >= 40) return 'accent';
 		return 'warn';
 	}
 
 	getMatchScoreText(jobId: string): string {
-		const job = this.getJobById(jobId);
-		const score = job?.match_percentage || job?.match_score || 0;
+		const score = this.resolvedMatchScore(this.getJobById(jobId));
 		const matchInfo = this.getMatchedSkillsInfo(jobId);
-		
 		if (matchInfo.count > 0) {
 			return `${score}% match (${matchInfo.count} skills)`;
 		}
@@ -655,30 +625,62 @@ export class JobSearchPage implements OnInit {
 @Component({
 	selector: 'apply-confirmation-dialog',
 	template: `
-		<h2 mat-dialog-title>{{TEXT.dialog.title}}</h2>
-		<mat-dialog-content>
-			<p>{{TEXT.dialog.message}}</p>
-		</mat-dialog-content>
-		<mat-dialog-actions align="end">
-			<button mat-button (click)="onCancel()">{{TEXT.dialog.cancel}}</button>
-			<button mat-raised-button color="primary" (click)="onApply()">{{TEXT.dialog.continueApplying}}</button>
-		</mat-dialog-actions>
+		@if (isHighMatch) {
+			<ui-dialog
+				title="Strong Candidate — Maximise Your Shortlisting Odds"
+				[badge]="data.matchScore + '% Profile Match'"
+				badgeColor="green">
+				<ng-container dialog-body>
+					<p class="body-text">Your profile is a strong match for this role. AI-tailoring your resume significantly increases ATS pass-through and recruiter shortlisting probability.</p>
+					<div class="rec-box">
+						<mat-icon class="rec-icon">auto_awesome</mat-icon>
+						<span>Recommended: Tailor your resume first for the highest shortlisting outcome.</span>
+					</div>
+				</ng-container>
+				<ng-container dialog-footer>
+					<button mat-button (click)="close()">Cancel</button>
+					<span class="spacer"></span>
+					<button mat-stroked-button (click)="applyDirect()">Apply Without Tailoring</button>
+					<button mat-raised-button color="primary" (click)="tailorFirst()">
+						<mat-icon>description</mat-icon> Tailor Resume &amp; Apply
+					</button>
+				</ng-container>
+			</ui-dialog>
+		} @else {
+			<ui-dialog title="Confirm Application">
+				<ng-container dialog-body>
+					<p class="body-text">You are about to apply without tailoring your resume. Tailoring improves ATS compatibility and increases shortlisting chances.</p>
+				</ng-container>
+				<ng-container dialog-footer>
+					<span class="spacer"></span>
+					<button mat-button (click)="close()">Cancel</button>
+					<button mat-raised-button color="primary" (click)="applyDirect()">Continue Applying</button>
+				</ng-container>
+			</ui-dialog>
+		}
 	`,
-	imports: [MatDialogModule, MatButtonModule]
+	styles: [`
+		.body-text { margin: 0; }
+		.rec-box {
+			display: flex; align-items: flex-start; gap: 8px;
+			background: #eff6ff; border: 1px solid #bfdbfe;
+			border-radius: 8px; padding: 10px 12px;
+			font-size: 0.8rem; color: #1d4ed8; margin-top: 12px;
+		}
+		.rec-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; color: #2563eb; }
+		.spacer { flex: 1; }
+	`],
+	imports: [MatDialogModule, MatButtonModule, MatIconModule, UiDialogComponent]
 })
 export class ApplyConfirmationDialog {
-	readonly TEXT = JOB_SEARCH_TEXT;
-
 	constructor(
 		public dialogRef: MatDialogRef<ApplyConfirmationDialog>,
-		@Inject(MAT_DIALOG_DATA) public data: { jobId: string }
+		@Inject(MAT_DIALOG_DATA) public data: { jobId: string; matchScore: number }
 	) {}
 
-	onCancel(): void {
-		this.dialogRef.close();
-	}
+	get isHighMatch(): boolean { return this.data.matchScore >= 80; }
 
-	onApply(): void {
-		this.dialogRef.close('apply');
-	}
+	close(): void { this.dialogRef.close(); }
+	applyDirect(): void { this.dialogRef.close('apply'); }
+	tailorFirst(): void { this.dialogRef.close('tailor'); }
 }

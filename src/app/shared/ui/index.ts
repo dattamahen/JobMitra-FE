@@ -19,5 +19,6 @@ export { UiProgressItemComponent }   from './progress-item/progress-item.compone
 export { UiContactListComponent }    from './contact-list/contact-list.component';
 export { UiPreferenceListComponent } from './preference-list/preference-list.component';
 export { UiAsyncButtonComponent }    from './async-button/async-button.component';
+export { UiDialogComponent }         from './dialog/dialog.component';
 
 export * from './ui.types';
