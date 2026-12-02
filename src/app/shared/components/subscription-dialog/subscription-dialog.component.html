@@ -10,8 +10,13 @@
 						<span><strong>{{benefit.text}}</strong> — {{benefit.detail}}</span>
 					</div>
 				}
+				@if (creditsNote) {
+					<p class="credits-note">{{ creditsNote }}</p>
+				}
 			</div>
-			<p class="invest-result">{{TEXT.investResult}}</p>
+			@if (TEXT.investResult) {
+				<p class="invest-result">{{TEXT.investResult}}</p>
+			}
 			<button mat-raised-button color="primary" class="invest-cta"
 				(click)="pay()" [disabled]="loading()">
 				@if (loading()) {

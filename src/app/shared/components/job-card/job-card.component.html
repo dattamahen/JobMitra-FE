@@ -35,38 +35,30 @@
       </div>
     </div>
 
-    <!-- Right side: Match percentage and actions -->
+    <!-- Right side: Match score circle -->
     <div class="job-actions">
-      <!-- Match Percentage Circle -->
-      @if (job().match_percentage) {
-        <div class="match-percentage">
-          <svg class="progress-ring" width="60" height="60">
-            <circle
-              class="progress-ring-background"
-              cx="30"
-              cy="30"
-              r="25"
-              fill="transparent"
-              stroke="#e0e0e0"
-              stroke-width="4"
-            />
-            <circle
-              class="progress-ring-progress"
-              cx="30"
-              cy="30"
-              r="25"
-              fill="transparent"
-              stroke="#ff9800"
-              stroke-width="4"
-              [style.stroke-dasharray]="157.08"
-              [style.stroke-dashoffset]="157.08 - (157.08 * getMatchPercentage()) / 100"
-            />
-          </svg>
-          <span class="percentage-text">{{ getMatchPercentage() }}%</span>
+      @if (job().match_percentage || job().match_score) {
+        <div class="match-score-wrap" [class.high-match-wrap]="isHighMatch()"
+             [matTooltip]="isHighMatch() ? 'Strong profile match — High shortlist probability' : 'Quick skill match score'">
+          <div class="match-percentage" [class.bounce-badge]="isHighMatch()">
+            <svg class="progress-ring" width="60" height="60">
+              <circle class="progress-ring-background" cx="30" cy="30" r="25"
+                fill="transparent" stroke="#e0e0e0" stroke-width="4" />
+              <circle class="progress-ring-progress" cx="30" cy="30" r="25"
+                fill="transparent"
+                [attr.stroke]="isHighMatch() ? '#22c55e' : '#f97316'"
+                stroke-width="4"
+                [style.stroke-dasharray]="157.08"
+                [style.stroke-dashoffset]="157.08 - (157.08 * resolvedScore()) / 100" />
+            </svg>
+            <span class="percentage-text" [class.high-match-text]="isHighMatch()">{{ resolvedScore() }}%</span>
+          </div>
+          <span class="match-label" [class.match-label-high]="isHighMatch()">
+            {{ isHighMatch() ? '🔥 High Probability' : 'Quick Match' }}
+          </span>
         </div>
       }
 
-      <!-- Applied Status -->
       @if (job().already_applied) {
         <div class="applied-status">
           <mat-icon class="applied-icon">check_circle</mat-icon>
@@ -96,25 +88,28 @@
       } @else {
         <mat-icon>analytics</mat-icon>
       }
-      <span class="btn-text btn-text-full">{{ isMatchAnalysisLoading() ? 'Analysing...' : matchAnalysisText() }}</span>
+      <span class="btn-text btn-text-full">{{ isMatchAnalysisLoading() ? 'Analysing...' : 'Match Analysis' }}</span>
       <span class="btn-text btn-text-short">{{ isMatchAnalysisLoading() ? '...' : 'Match' }}</span>
     </button>
 
-    <button
-      mat-stroked-button
-      class="action-btn tailor-resume"
-      [class.disabled]="isTailorResumeDisabled() || isTailorLoading()"
-      [disabled]="isTailorResumeDisabled() || isTailorLoading()"
-      [matTooltip]="tailorResumeText()"
-      (click)="onTailorResume()">
-      @if (isTailorLoading()) {
-        <mat-spinner diameter="16"></mat-spinner>
-      } @else {
-        <mat-icon>description</mat-icon>
-      }
-      <span class="btn-text btn-text-full">{{ isTailorLoading() ? 'Opening...' : tailorResumeText() }}</span>
-      <span class="btn-text btn-text-short">{{ isTailorLoading() ? '...' : 'Tailor' }}</span>
-    </button>
+    <div class="tailor-wrap">
+      <button
+        mat-stroked-button
+        class="action-btn tailor-resume"
+        [class.disabled]="isTailorResumeDisabled() || isTailorLoading()"
+        [class.bounce-tailor]="isTailorAvailable() && !isTailorLoading()"
+        [disabled]="isTailorResumeDisabled() || isTailorLoading()"
+        [matTooltip]="isTailorAvailable() ? 'AI-optimised resume · Maximises shortlisting odds' : tailorResumeText()"
+        (click)="onTailorResume()">
+        @if (isTailorLoading()) {
+          <mat-spinner diameter="16"></mat-spinner>
+        } @else {
+          <mat-icon>description</mat-icon>
+        }
+        <span class="btn-text btn-text-full">{{ isTailorLoading() ? 'Optimising...' : tailorResumeText() }}</span>
+        <span class="btn-text btn-text-short">{{ isTailorLoading() ? '...' : 'Tailor' }}</span>
+      </button>
+    </div>
 
     <button
       mat-stroked-button

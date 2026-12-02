@@ -19,7 +19,6 @@ export interface SubscriptionPlan {
 	currency: string;
 	cv_downloads: number;
 	mock_interviews: number;
-	upi_id: string;
 	payment_link: string;
 	benefits: { icon: string; text: string; detail: string }[];
 }
@@ -106,20 +105,7 @@ export class CreditsService {
 		}
 	}
 
-	async confirmPayment(upiTransactionId: string): Promise<any> {
-		const plan = await this.loadPlan();
-		const result = await firstValueFrom(
-			this.api.post('/payments/confirm', {
-				user_id: this.getUserId(),
-				upi_transaction_id: upiTransactionId,
-				amount: plan.amount
-			})
-		);
-		await this.loadCredits();
-		return result;
-	}
-
-	async createPaymentLink(): Promise<{ payment_url: string; payment_link_id: string; amount: number }> {
+async createPaymentLink(): Promise<{ payment_url: string; payment_link_id: string; amount: number }> {
 		return firstValueFrom(
 			this.api.post<{ payment_url: string; payment_link_id: string; amount: number }>(
 				'/payments/create-link',

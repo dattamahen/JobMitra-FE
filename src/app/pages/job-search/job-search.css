@@ -14,15 +14,35 @@
 
 /* Pagination — owned by UiPaginationBarComponent */
 
+.pagination-sticky {
+	display: contents;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
 	.page-container {
 		padding: 16px;
+		padding-bottom: 72px;
 		overflow-x: hidden;
 	}
 
 	.job-listings {
 		gap: 12px;
 		overflow-x: hidden;
+	}
+
+	.pagination-sticky {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		z-index: 50;
+		background: #fff;
+		border-top: 1px solid #e5e7eb;
+		box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+		padding: 8px 16px;
 	}
 }
