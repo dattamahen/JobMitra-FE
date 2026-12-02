@@ -1,0 +1,12 @@
+@if (badge()) {
+  <span class="ui-dialog-badge" [class]="'badge-' + badgeColor()">{{ badge() }}</span>
+}
+<h2 mat-dialog-title>{{ title() }}</h2>
+
+<mat-dialog-content class="ui-dialog-body">
+  <ng-content select="[dialog-body]" />
+</mat-dialog-content>
+
+<mat-dialog-actions class="ui-dialog-footer">
+  <ng-content select="[dialog-footer]" />
+</mat-dialog-actions>

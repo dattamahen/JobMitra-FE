@@ -3,7 +3,7 @@
 	<app-job-filter
 		[filterConfig]="filterConfig()"
 		[filterOptions]="filterOptions"
-		[resultsCount]="filteredJobListings().length"
+		[resultsCount]="totalJobs()"
 		(filterChange)="onFilterChange($event)">
 	</app-job-filter>
 
@@ -16,7 +16,7 @@
 			[showAvatar]="true"
 			[showChips]="true">
 		</app-skeleton-job-card-list>
-	} @else if (filteredJobListings().length === 0) {
+	} @else if (totalJobs() === 0) {
 			<mat-card>
 				@if (source() === 'internal_jobs') {
 					<app-empty-state
@@ -57,9 +57,11 @@
 
 		<!-- Pagination -->
 		@if (totalPages() > 1) {
-			<app-ui-pagination-bar
-				[config]="{ currentPage: currentPage(), totalPages: totalPages(), totalItems: filteredJobListings().length, itemLabel: 'jobs' }"
-				(pageChange)="goToPage($event)" />
+			<div class="pagination-sticky">
+				<app-ui-pagination-bar
+					[config]="{ currentPage: currentPage(), totalPages: totalPages(), totalItems: totalJobs(), itemLabel: 'jobs' }"
+					(pageChange)="goToPage($event)" />
+			</div>
 		}
 		}
 	</div>

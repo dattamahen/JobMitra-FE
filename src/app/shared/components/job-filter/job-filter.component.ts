@@ -1,12 +1,19 @@
-import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { TitleCasePipe } from '@angular/common';
+import {
+	Component, input, output, ChangeDetectionStrategy,
+	signal, inject, DestroyRef
+} from '@angular/core';
+import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { debounceTime, distinctUntilChanged, switchMap, catchError, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ApiService } from '../../../services/api.service';
 
 export interface JobFilterConfig {
 	searchQuery: string;
@@ -22,17 +29,27 @@ export interface JobFilterOptions {
 	employment_types?: string[];
 }
 
+interface LocationSuggestion {
+	city: string;
+	state: string;
+	tier: number;
+	category: string;
+	display: string;
+}
+
 @Component({
 	selector: 'app-job-filter',
 	imports: [
-		CommonModule,
 		FormsModule,
+		ReactiveFormsModule,
 		MatCardModule,
 		MatFormFieldModule,
 		MatInputModule,
 		MatSelectModule,
 		MatButtonModule,
-		MatIconModule
+		MatIconModule,
+		MatAutocompleteModule,
+		TitleCasePipe,
 	],
 	template: `
 		<mat-card class="search-filters">
@@ -40,29 +57,38 @@ export interface JobFilterOptions {
 				<div class="filter-row">
 					<mat-form-field appearance="fill" class="search-field">
 						<mat-label>{{searchLabel()}}</mat-label>
-						<input matInput [placeholder]="searchPlaceholder()" 
+						<input matInput [placeholder]="searchPlaceholder()"
 							[ngModel]="filterConfig().searchQuery"
 							(ngModelChange)="onSearchQueryChange($event)"
 							(keyup.enter)="search.emit()">
 						<mat-icon matSuffix>search</mat-icon>
 					</mat-form-field>
 
+					<!-- Location typeahead -->
 					<mat-form-field appearance="fill">
 						<mat-label>Location</mat-label>
-						<mat-select [value]="filterConfig().selectedLocation" 
-							(selectionChange)="onLocationChange($event.value)">
-							<mat-option value="all">All Locations</mat-option>
-							@for (location of filterOptions().locations; track location) {
-								<mat-option [value]="location.toLowerCase().replaceAll(' ', '-')">
-									{{location}}
+						<input matInput
+							[formControl]="locationCtrl"
+							[matAutocomplete]="locationAuto"
+							placeholder="City or state"
+							(blur)="onLocationBlur()">
+						<mat-icon matSuffix>location_on</mat-icon>
+						<mat-autocomplete #locationAuto="matAutocomplete"
+							[displayWith]="displayLocation"
+							(optionSelected)="onLocationSelected($event.option.value)">
+							<mat-option value="">All Locations</mat-option>
+							@for (loc of locationSuggestions(); track loc.city) {
+								<mat-option [value]="loc">
+									<span class="loc-city">{{ loc.city }}</span>
+									<span class="loc-state">, {{ loc.state }}</span>
 								</mat-option>
 							}
-						</mat-select>
+						</mat-autocomplete>
 					</mat-form-field>
 
 					<mat-form-field appearance="fill">
 						<mat-label>Experience Level</mat-label>
-						<mat-select [value]="filterConfig().selectedExperience" 
+						<mat-select [value]="filterConfig().selectedExperience"
 							(selectionChange)="onExperienceChange($event.value)">
 							<mat-option value="all">All Experience Levels</mat-option>
 							@for (experience of filterOptions().experience_levels; track experience) {
@@ -76,7 +102,7 @@ export interface JobFilterOptions {
 					@if (showEmploymentType()) {
 						<mat-form-field appearance="fill">
 							<mat-label>Employment Type</mat-label>
-							<mat-select [value]="filterConfig().selectedEmploymentType || 'all'" 
+							<mat-select [value]="filterConfig().selectedEmploymentType || 'all'"
 								(selectionChange)="onEmploymentTypeChange($event.value)">
 								<mat-option value="all">All Employment Types</mat-option>
 								@for (type of filterOptions().employment_types || []; track type) {
@@ -91,7 +117,7 @@ export interface JobFilterOptions {
 					@if (showStatus()) {
 						<mat-form-field appearance="fill">
 							<mat-label>Job Status</mat-label>
-							<mat-select [value]="filterConfig().selectedStatus || 'all'" 
+							<mat-select [value]="filterConfig().selectedStatus || 'all'"
 								(selectionChange)="onStatusChange($event.value)">
 								<mat-option value="all">All Status</mat-option>
 								<mat-option value="active">Active</mat-option>
@@ -100,7 +126,7 @@ export interface JobFilterOptions {
 						</mat-form-field>
 					}
 				</div>
-				
+
 				<div class="search-button-container">
 					<div class="results-summary">
 						{{resultsCount()}} {{resultsLabel()}}{{resultsCount() !== 1 ? 's' : ''}} found
@@ -155,27 +181,14 @@ export interface JobFilterOptions {
 			font-weight: 500;
 		}
 
-		@media (max-width: 768px) {
-			.search-filters {
-				max-width: 100%;
-				box-sizing: border-box;
-			}
+		.loc-city { font-weight: 600; color: #111827; }
+		.loc-state { font-size: 12px; color: #6b7280; }
 
-			.filter-row {
-				flex-direction: column;
-			}
-			
-			.search-field,
-			.filter-row mat-form-field {
-				width: 100%;
-				min-width: unset;
-			}
-			
-			.search-button-container {
-				flex-direction: column;
-				gap: 12px;
-				align-items: stretch;
-			}
+		@media (max-width: 768px) {
+			.search-filters { max-width: 100%; box-sizing: border-box; }
+			.filter-row { flex-direction: column; }
+			.search-field, .filter-row mat-form-field { width: 100%; min-width: unset; }
+			.search-button-container { flex-direction: column; gap: 12px; align-items: stretch; }
 		}
 	`],
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -194,12 +207,47 @@ export class JobFilterComponent {
 	filterChange = output<JobFilterConfig>();
 	search = output<void>();
 
-	onSearchQueryChange(value: string): void {
-		this.filterChange.emit({ ...this.filterConfig(), searchQuery: value });
+	private readonly api = inject(ApiService);
+	private readonly destroyRef = inject(DestroyRef);
+
+	locationCtrl = new FormControl<string | LocationSuggestion>('');
+	locationSuggestions = signal<LocationSuggestion[]>([]);
+
+	constructor() {
+		this.locationCtrl.valueChanges.pipe(
+			debounceTime(200),
+			distinctUntilChanged(),
+			switchMap(val => {
+				const q = typeof val === 'string' ? val : '';
+				return this.api.get<{ data: LocationSuggestion[] }>(
+					'/api/v1/locations/search', { q }
+				).pipe(catchError(() => of({ data: [] })));
+			}),
+			takeUntilDestroyed(this.destroyRef)
+		).subscribe(res => this.locationSuggestions.set(res.data));
 	}
 
-	onLocationChange(value: string): void {
-		this.filterChange.emit({ ...this.filterConfig(), selectedLocation: value });
+	displayLocation = (val: LocationSuggestion | string | null): string => {
+		if (!val) return '';
+		if (typeof val === 'string') return val;
+		return val.display;
+	};
+
+	onLocationSelected(val: LocationSuggestion | ''): void {
+		const location = val === '' ? 'all' : val.city.toLowerCase().replace(/\s+/g, '-');
+		this.filterChange.emit({ ...this.filterConfig(), selectedLocation: location });
+	}
+
+	/** If user clears the field manually, reset filter to 'all' */
+	onLocationBlur(): void {
+		const val = this.locationCtrl.value;
+		if (!val || val === '') {
+			this.filterChange.emit({ ...this.filterConfig(), selectedLocation: 'all' });
+		}
+	}
+
+	onSearchQueryChange(value: string): void {
+		this.filterChange.emit({ ...this.filterConfig(), searchQuery: value });
 	}
 
 	onExperienceChange(value: string): void {

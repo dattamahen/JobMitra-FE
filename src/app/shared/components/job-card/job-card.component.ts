@@ -162,6 +162,20 @@ export class JobCardComponent {
     return `${Math.ceil(diffDays / 30)} months ago`;
   }
 
+  /** Normalised 0–100 score: uses match_percentage if set, else converts match_score (0–1). */
+  resolvedScore = computed<number>(() => {
+    const j = this.job();
+    if (j.match_percentage) return j.match_percentage;
+    if (j.match_score) return parseFloat((j.match_score * 100).toFixed(2));
+    return 0;
+  });
+
+  /** True when quick-match score is ≥ 80 — triggers bounce + strong-match label. */
+  isHighMatch = computed(() => this.resolvedScore() >= 80);
+
+  /** True when tailor resume is available (not yet done) — triggers bounce. */
+  isTailorAvailable = computed(() => !this.isTailorResumeDisabled());
+
   // Get match percentage for circular progress
   getMatchPercentage(): number {
     return this.job().match_percentage || 0;

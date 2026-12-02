@@ -20,16 +20,15 @@ export const SUBSCRIPTION_DIALOG_TEXT = {
 		maybeLater: 'Maybe Later',
 	},
 	internalJobs: {
-		title: '🔥 This Opportunity Won\'t Wait',
+		title: 'Referral-Only Job Access',
 		benefits: [
-			{ icon: 'description', text: '10 CV Downloads', detail: 'apply to companies across the platform' },
-			{ icon: 'record_voice_over', text: '10 AI Mock Interviews', detail: 'walk in prepared, not nervous' },
-			{ icon: 'lock_open', text: 'Full Internal Job Market Access', detail: 'exclusive roles not listed anywhere else' },
-			{ icon: 'repeat', text: 'Apply to Any Number of Internal Jobs', detail: 'keep applying until your credits run out' },
+			{ icon: 'schedule', text: 'Before Public Posting', detail: 'these roles are shared internally before appearing on any job portal' },
+			{ icon: 'people', text: 'Internal Referrals Only', detail: 'posted by employees at their own companies — very high shortlisting chances' },
 		],
-		investResult: '🚀 Don\'t let another candidate take this role — subscribe and apply now',
-		ctaPrefix: 'Unlock & Apply —',
-		maybeLater: 'No thanks, I\'ll skip this opportunity',
+		creditsNote: 'One-time payment — apply to internal jobs until your mock interview and CV download credits run out.',
+		investResult: '',
+		ctaPrefix: 'Get Referred —',
+		maybeLater: 'Yes, Lose This Opportunity',
 	},
 	payment: {
 		title: 'Complete Payment',

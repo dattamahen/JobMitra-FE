@@ -121,9 +121,11 @@
           </mat-card>
         }
       </div>
-      <app-ui-pagination-bar
-        [config]="paginationConfig()"
-        (pageChange)="onPageChange($event)" />
+      <div class="pagination-sticky">
+        <app-ui-pagination-bar
+          [config]="paginationConfig()"
+          (pageChange)="onPageChange($event)" />
+      </div>
     }
   }
 

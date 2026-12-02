@@ -1,0 +1,38 @@
+/* Badge pill above the title */
+.ui-dialog-badge {
+  display: block;
+  width: fit-content;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 12px;
+  border-radius: 20px;
+  margin: 16px 24px 0;
+}
+
+.badge-green  { background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
+.badge-blue   { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.badge-orange { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+.badge-red    { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+
+/* Title — override Material default margin when badge is present */
+[mat-dialog-title] {
+  margin-top: 6px !important;
+  font-size: 1rem !important;
+  font-weight: 600 !important;
+}
+
+/* Body */
+.ui-dialog-body {
+  font-size: 0.875rem;
+  color: #444;
+  line-height: 1.6;
+}
+
+/* Footer */
+.ui-dialog-footer {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 16px 16px !important;
+}
