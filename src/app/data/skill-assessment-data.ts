@@ -4,7 +4,7 @@ export const SKILL_ASSESSMENT_TEXT = {
 		softSkills: 'Soft Skills',
 	},
 	buttons: {
-		practiceInterview: 'Practice Interview',
+		practiceInterview: 'Practice',
 		updateProfile: 'Update Profile',
 		startLearning: 'Start Learning',
 		watchOnYouTube: 'Watch on YouTube',
