@@ -9,7 +9,15 @@
         [showActions]="false"
         [showShareFooter]="true">
       </app-skeleton-job-card-list>
-    } @else if (jobs().length === 0) {
+    } @else {
+      <div class="refer-filters">
+        <button class="filter-chip" [class.active]="statusFilter() === null" (click)="setStatusFilter(null)">All</button>
+        <button class="filter-chip" [class.active]="statusFilter() === 'active'" (click)="setStatusFilter('active')">Active</button>
+        <button class="filter-chip" [class.active]="statusFilter() === 'inactive'" (click)="setStatusFilter('inactive')">Inactive</button>
+        <span class="filter-divider"></span>
+        <button class="filter-chip" [class.active]="hasAppsFilter() === true" (click)="setHasAppsFilter(hasAppsFilter() === true ? null : true)">Applicants</button>
+      </div>
+      @if (jobs().length === 0) {
       <div class="empty-state">
         <mat-icon>rocket_launch</mat-icon>
         <h3>Be the first to open a door!</h3>
@@ -18,8 +26,8 @@
         <p>Your post can change someone's career forever.</p>
         <button mat-raised-button color="primary" (click)="openPostView()">Post Your First Job</button>
       </div>
-    } @else {
-      <div class="jobs-list">
+      } @else {
+        <div class="jobs-list">
         @for (job of jobs(); track job.internal_job_id) {
 
           <mat-card class="job-card" [class.expired]="!job.is_active">
@@ -126,6 +134,7 @@
           [config]="paginationConfig()"
           (pageChange)="onPageChange($event)" />
       </div>
+      }
     }
   }
 

@@ -12,6 +12,42 @@
 	gap: 16px;
 }
 
+/* Internal job extra filters */
+.internal-filters {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	margin-bottom: 12px;
+}
+
+.filter-chip {
+	padding: 6px 14px;
+	border-radius: 20px;
+	border: 1px solid #d1d5db;
+	background: #fff;
+	color: #374151;
+	font-size: 0.8rem;
+	cursor: pointer;
+	transition: background 0.15s, border-color 0.15s, color 0.15s;
+	min-height: 32px;
+}
+
+.filter-chip:hover { background: #f3f4f6; }
+
+.filter-chip.active {
+	background: #1d4ed8;
+	border-color: #1d4ed8;
+	color: #fff;
+}
+
+.filter-divider {
+	width: 1px;
+	height: 24px;
+	background: #e5e7eb;
+	margin: 0 4px;
+}
+
 /* Pagination — owned by UiPaginationBarComponent */
 
 .pagination-sticky {
@@ -30,6 +66,22 @@
 		gap: 12px;
 		overflow-x: hidden;
 	}
+
+	.internal-filters {
+		position: sticky;
+		top: 0;
+		z-index: 40;
+		background: #fff;
+		margin: -16px -16px 12px;
+		padding: 10px 16px;
+		border-bottom: 1px solid #e5e7eb;
+		box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		-webkit-overflow-scrolling: touch;
+		scrollbar-width: none;
+	}
+	.internal-filters::-webkit-scrollbar { display: none; }
 
 	.pagination-sticky {
 		display: flex;
