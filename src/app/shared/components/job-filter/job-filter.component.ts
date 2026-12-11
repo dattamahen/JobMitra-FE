@@ -1,7 +1,7 @@
 import { TitleCasePipe } from '@angular/common';
 import {
 	Component, input, output, ChangeDetectionStrategy,
-	signal, inject, DestroyRef
+	signal, computed, inject, DestroyRef
 } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormControl } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -64,6 +64,13 @@ interface LocationSuggestion {
 						<mat-icon matSuffix>search</mat-icon>
 					</mat-form-field>
 
+					<button class="filter-toggle-btn" (click)="filtersExpanded.set(!filtersExpanded())" [class.active]="hasActiveFilters()" aria-label="Toggle filters">
+						<mat-icon>tune</mat-icon>
+						@if (hasActiveFilters()) { <span class="filter-dot"></span> }
+					</button>
+				</div>
+
+				<div class="expandable-filters" [class.expanded]="filtersExpanded()">
 					<!-- Location typeahead -->
 					<mat-form-field appearance="fill">
 						<mat-label>Location</mat-label>
@@ -163,6 +170,23 @@ interface LocationSuggestion {
 			min-width: 150px;
 		}
 
+		.filter-toggle-btn {
+			display: none;
+		}
+
+		.expandable-filters {
+			display: flex;
+			gap: 16px;
+			flex-wrap: wrap;
+			align-items: center;
+			margin-top: 12px;
+		}
+
+		.expandable-filters mat-form-field {
+			flex: 1;
+			min-width: 150px;
+		}
+
 		.search-button-container {
 			display: flex;
 			justify-content: space-between;
@@ -185,10 +209,50 @@ interface LocationSuggestion {
 		.loc-state { font-size: 12px; color: #6b7280; }
 
 		@media (max-width: 768px) {
-			.search-filters { max-width: 100%; box-sizing: border-box; }
-			.filter-row { flex-direction: column; }
-			.search-field, .filter-row mat-form-field { width: 100%; min-width: unset; }
-			.search-button-container { flex-direction: column; gap: 12px; align-items: stretch; }
+			.search-filters { margin-bottom: 12px; box-sizing: border-box; }
+
+			.filter-row { flex-wrap: nowrap; gap: 8px; }
+
+			.search-field { flex: 1; min-width: 0; }
+
+			.filter-toggle-btn {
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				position: relative;
+				width: 44px;
+				height: 44px;
+				border-radius: 10px;
+				border: 1px solid #d1d5db;
+				background: #fff;
+				cursor: pointer;
+				flex-shrink: 0;
+				margin-top: 4px;
+			}
+			.filter-toggle-btn.active { border-color: #4831af; background: #ede9fe; }
+			.filter-toggle-btn mat-icon { font-size: 20px; width: 20px; height: 20px; color: #374151; }
+			.filter-toggle-btn.active mat-icon { color: #4831af; }
+
+			.filter-dot {
+				position: absolute;
+				top: 6px;
+				right: 6px;
+				width: 7px;
+				height: 7px;
+				border-radius: 50%;
+				background: #4831af;
+			}
+
+			.expandable-filters {
+				display: none;
+				flex-direction: column;
+				gap: 0;
+				margin-top: 8px;
+			}
+			.expandable-filters.expanded { display: flex; }
+			.expandable-filters mat-form-field { width: 100%; min-width: unset; }
+
+			.search-button-container { flex-direction: column; gap: 8px; align-items: stretch; margin-top: 8px; }
 		}
 	`],
 	changeDetection: ChangeDetectionStrategy.OnPush
@@ -209,6 +273,14 @@ export class JobFilterComponent {
 
 	private readonly api = inject(ApiService);
 	private readonly destroyRef = inject(DestroyRef);
+
+	filtersExpanded = signal(false);
+	hasActiveFilters = computed(() => {
+		const c = this.filterConfig();
+		return c.selectedLocation !== 'all' || c.selectedExperience !== 'all' ||
+			(!!c.selectedEmploymentType && c.selectedEmploymentType !== 'all') ||
+			(!!c.selectedStatus && c.selectedStatus !== 'all');
+	});
 
 	locationCtrl = new FormControl<string | LocationSuggestion>('');
 	locationSuggestions = signal<LocationSuggestion[]>([]);

@@ -116,8 +116,10 @@ export class InternalJobService {
     );
   }
 
-  async getMyPosts(page = 1, perPage = 20): Promise<InternalJobSearchResult> {
-    const params = new HttpParams().set('page', page).set('per_page', perPage);
+  async getMyPosts(page = 1, perPage = 20, status?: string, hasApplications?: boolean): Promise<InternalJobSearchResult> {
+    let params = new HttpParams().set('page', page).set('per_page', perPage);
+    if (status) params = params.set('status', status);
+    if (hasApplications !== undefined) params = params.set('has_applications', String(hasApplications));
     return firstValueFrom(
       this.http.get<InternalJobSearchResult>(`${this.base}/my-posts`, { headers: this.headers(), params })
     );
@@ -126,6 +128,7 @@ export class InternalJobService {
   async searchJobs(filters: {
     keywords?: string; location?: string; experience_level?: string;
     employment_type?: string; job_type?: string; page?: number; per_page?: number;
+    status?: string; has_applications?: boolean;
   }): Promise<InternalJobSearchResult> {
     let params = new HttpParams();
     Object.entries(filters).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') params = params.set(k, String(v)); });

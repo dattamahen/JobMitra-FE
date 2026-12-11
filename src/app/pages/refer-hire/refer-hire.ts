@@ -57,6 +57,10 @@ export class ReferHirePage implements OnInit {
   listLoading = signal(false);
   expandedIds = signal<Set<string>>(new Set());
 
+  // ── Filters ────────────────────────────────────────────────
+  statusFilter = signal<string | null>(null);       // null | 'active' | 'inactive'
+  hasAppsFilter = signal<boolean | null>(null);     // null | true
+
   // ── Pagination ─────────────────────────────────────────────
   currentPage = signal(1);
   totalPages = signal(1);
@@ -136,7 +140,9 @@ export class ReferHirePage implements OnInit {
   async loadJobs(page = 1): Promise<void> {
     this.listLoading.set(true);
     try {
-      const res = await this.svc.getMyPosts(page, this.perPage);
+      const status = this.statusFilter() ?? undefined;
+      const hasApps = this.hasAppsFilter() ?? undefined;
+      const res = await this.svc.getMyPosts(page, this.perPage, status, hasApps);
       this.jobs.set(res.jobs);
       this.currentPage.set(res.page);
       this.totalPages.set(res.total_pages);
@@ -149,6 +155,16 @@ export class ReferHirePage implements OnInit {
   }
 
   onPageChange(page: number): void { this.loadJobs(page); }
+
+  setStatusFilter(value: string | null): void {
+    this.statusFilter.set(value);
+    this.loadJobs(1);
+  }
+
+  setHasAppsFilter(value: boolean | null): void {
+    this.hasAppsFilter.set(value);
+    this.loadJobs(1);
+  }
 
   toggleExpand(id: string): void {
     const s = new Set(this.expandedIds());

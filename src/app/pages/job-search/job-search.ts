@@ -82,6 +82,8 @@ export class JobSearchPage implements OnInit {
 	tailorLoadingId = signal<string | null>(null);
 	mockInterviewLoadingId = signal<string | null>(null);
 
+
+
 	expandedJobs: { [key: string]: boolean } = {};
 	unmaskedHRDetails: { [key: string]: boolean } = {};
 	jobListings = signal<JobListing[]>([]);
@@ -122,7 +124,7 @@ export class JobSearchPage implements OnInit {
 
 	private buildInternalJobFilters(): object {
 		const config = this.filterConfig();
-		const filters: Record<string, string | number | undefined> = {
+		const filters: Record<string, string | number | boolean | undefined> = {
 			page: this.currentPage(),
 			per_page: this.perPage,
 		};
@@ -380,8 +382,16 @@ export class JobSearchPage implements OnInit {
 		dialogRef.afterClosed().subscribe(result => {
 			this.tailorLoadingId.set(null);
 			if (result?.action === 'apply_with_tailor') {
+				if (this.source() === 'internal_jobs' && !this.isSubscribed()) {
+					this.openInternalJobSubscribeDialog();
+					return;
+				}
 				this.applyWithTailoredResume(jobId);
 			} else if (result?.action === 'apply_without_tailor') {
+				if (this.source() === 'internal_jobs' && !this.isSubscribed()) {
+					this.openInternalJobSubscribeDialog();
+					return;
+				}
 				this.forceApplyForJob(jobId);
 			}
 		});
