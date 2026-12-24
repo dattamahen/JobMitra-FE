@@ -75,6 +75,18 @@ export function modernTemplate(d: ResumeData): string {
 			${d.skills.soft.map(s => `<div class="s-skill">${s}</div>`).join('')}
 		</div>` : ''}
 
+		${d.tools.length ? `
+		<div class="s-section">
+			<div class="s-title">Tools</div>
+			${d.tools.map(t => `<div class="s-skill">${t}</div>`).join('')}
+		</div>` : ''}
+
+		${d.aiTools.length ? `
+		<div class="s-section">
+			<div class="s-title">AI Tools</div>
+			${d.aiTools.map(t => `<div class="s-skill">${t}</div>`).join('')}
+		</div>` : ''}
+
 		${d.certifications.length ? `
 		<div class="s-section">
 			<div class="s-title">Certifications</div>

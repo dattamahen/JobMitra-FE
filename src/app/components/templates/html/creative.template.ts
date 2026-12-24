@@ -120,6 +120,20 @@ export function creativeTemplate(d: ResumeData): string {
 				${d.skills.technical.map(s => `<li>${skillName(s)}</li>`).join('')}
 			</ul>` : ''}
 
+			${d.tools.length ? `
+			<div class="sb-heading" style="margin-top:20px">Tools</div>
+			<div class="sb-line"></div>
+			<ul class="sb-list">
+				${d.tools.map(t => `<li>${t}</li>`).join('')}
+			</ul>` : ''}
+
+			${d.aiTools.length ? `
+			<div class="sb-heading" style="margin-top:20px">AI Tools</div>
+			<div class="sb-line"></div>
+			<ul class="sb-list">
+				${d.aiTools.map(t => `<li>${t}</li>`).join('')}
+			</ul>` : ''}
+
 			<div class="sb-heading" style="margin-top:20px">Contact</div>
 			<div class="sb-line"></div>
 			${email ? `<div class="contact-item"><span class="contact-icon">&#9993;</span><div><div class="contact-label">Email</div><div class="contact-value">${email}</div></div></div>` : ''}

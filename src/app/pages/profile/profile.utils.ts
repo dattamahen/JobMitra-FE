@@ -37,11 +37,18 @@ export function populateExperienceValues(user: Record<string, unknown>): Record<
 		.forEach((e: unknown, i: number) => {
 			const item = e as Record<string, unknown>;
 			const id = `item_${i}`;
+			const responsibilities = item['responsibilities'];
+			const desc = item['description'] as string || '';
+			let fullDesc = desc;
+			if (Array.isArray(responsibilities) && responsibilities.length > 0) {
+				const bullets = (responsibilities as string[]).map(r => `• ${r}`).join('\n');
+				fullDesc = desc ? `${desc}\n${bullets}` : bullets;
+			}
 			values[`experiences_${id}_company`] = item['company'] || '';
 			values[`experiences_${id}_position`] = item['position'] || '';
 			values[`experiences_${id}_start_date`] = item['start_date'] || '';
 			values[`experiences_${id}_end_date`] = item['end_date'] || '';
-			values[`experiences_${id}_description`] = item['description'] || '';
+			values[`experiences_${id}_description`] = fullDesc;
 		});
 	return values;
 }

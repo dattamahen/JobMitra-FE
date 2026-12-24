@@ -87,6 +87,26 @@ ${d.skills.technical.length ? `
 </div>
 ` : ''}
 
+<!-- Tools -->
+${d.tools.length ? `
+<div class="section">
+	<div class="section-title">Tools</div>
+	<div class="skills-grid">
+		${d.tools.map(t => `<span class="skill-tag">${t}</span>`).join('')}
+	</div>
+</div>
+` : ''}
+
+<!-- AI Tools -->
+${d.aiTools.length ? `
+<div class="section">
+	<div class="section-title">AI Tools</div>
+	<div class="skills-grid">
+		${d.aiTools.map(t => `<span class="skill-tag" style="background:#f0f4ff;color:#3730a3;border-color:#c7d2fe">${t}</span>`).join('')}
+	</div>
+</div>
+` : ''}
+
 <!-- Education -->
 ${d.education.length ? `
 <div class="section">

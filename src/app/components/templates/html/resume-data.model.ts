@@ -6,12 +6,15 @@ export interface ResumeData {
 	skills: { technical: any[]; soft: string[] };
 	projects: any[];
 	certifications: any[];
+	tools: string[];
+	aiTools: string[];
 }
 
 export function skillName(skill: any): string {
 	if (typeof skill === 'string') return skill;
 	const name = skill?.name || '';
-	const version = skill?.version || '';
+	const raw = (skill?.version || '').toString().trim();
+	const version = /^(n\/a|na|none|-)$/i.test(raw) ? '' : raw;
 	return version ? `${name} ${version}` : name;
 }
 
