@@ -123,7 +123,8 @@
 .section h4 { font-size: 13px; font-weight: 600; margin: 0 0 6px; color: #374151; }
 .section ul { margin: 0 0 12px; padding-left: 20px; }
 .section li { font-size: 13px; color: #4b5563; margin-bottom: 4px; }
-.official-email-note { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; margin: 8px 0 0; }
+.official-email-note { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #6b7280; margin: 8px 0 0; word-break: break-all; overflow-wrap: anywhere; min-width: 0; }
+.official-email-note strong { word-break: break-all; overflow-wrap: anywhere; min-width: 0; }
 .official-email-note mat-icon { font-size: 15px; width: 15px; height: 15px; }
 
 /* ── Applicants List ────────────────────────────────────────────────────── */

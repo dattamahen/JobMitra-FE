@@ -41,6 +41,36 @@
 			@if (tailoredData(); as td) {
 				<p class="jd-match-badge">Estimated match: <strong>{{ td.matchPct }}%</strong></p>
 			}
+			@if (hasSkillsPanel()) {
+				<div class="jd-skills-panel">
+					<p class="jd-skills-panel__title"><mat-icon>lightbulb</mat-icon> Skills required by this JD</p>
+					<div class="jd-skills-panel__chips">
+						@for (skill of tailoredData()!.requiredSkills; track skill) {
+							@if (!tailoredData()!.missingSkills.includes(skill)) {
+								<span class="jd-chip jd-chip--have" aria-label="You have this skill">{{ skill }}</span>
+							}
+						}
+						@for (skill of tailoredData()!.missingSkills; track skill) {
+							<button
+								class="jd-chip jd-chip--missing"
+								[class.jd-chip--added]="addedSkills().has(skill)"
+								[disabled]="addedSkills().has(skill) || addingSkill() === skill"
+								(click)="addSkillToProfile(skill)"
+								[attr.aria-label]="addedSkills().has(skill) ? skill + ' added to profile' : 'Add ' + skill + ' to profile'">
+								@if (addingSkill() === skill) {
+									<mat-icon class="jd-chip__spinner">hourglass_empty</mat-icon>
+								} @else if (addedSkills().has(skill)) {
+									<mat-icon>check</mat-icon>
+								} @else {
+									<mat-icon>add</mat-icon>
+								}
+								{{ skill }}
+							</button>
+						}
+					</div>
+					<p class="jd-skills-panel__hint">Green = you have it · Orange = missing · tap orange to add to profile</p>
+				</div>
+			}
 			<div class="jd-modal-actions">
 				<button mat-button (click)="step.set(1)">← Back</button>
 				<button mat-stroked-button color="primary" (click)="showTemplatePicker.set(true)" [disabled]="isDownloading()">

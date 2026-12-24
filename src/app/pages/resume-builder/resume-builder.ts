@@ -15,6 +15,8 @@ import { ResumeFormsComponent } from './resume-forms/resume-forms.component';
 import { ResumeJdModalComponent } from './resume-jd-modal/resume-jd-modal.component';
 import type { Resume } from '../../types/resume.types';
 
+import { WorkExperienceEntry } from '../../services/resume-tailor.service';
+
 @Component({
 	selector: 'app-resume-builder-page',
 	templateUrl: './resume-builder.html',
@@ -71,9 +73,23 @@ export class ResumeBuilderPage implements OnInit {
 		});
 	}
 
-	onTailoredApplied(data: { summary: string; skills: Record<string, unknown> }): void {
+	onTailoredApplied(data: { summary: string; skills: Record<string, unknown>; workExperience: unknown[] }): void {
 		this.summaryValues.set({ summary: data.summary });
 		this.skillsValues.set(data.skills);
+		if (data.workExperience?.length) {
+			const expValues: Record<string, unknown> = {};
+			(data.workExperience as WorkExperienceEntry[]).forEach((exp, i) => {
+				const id = `item_${i}`;
+				expValues[`experiences_${id}_company`] = exp.company || '';
+				expValues[`experiences_${id}_position`] = exp.role || '';
+				expValues[`experiences_${id}_start_date`] = exp.start_date || '';
+				expValues[`experiences_${id}_end_date`] = exp.end_date || '';
+				expValues[`experiences_${id}_description`] = Array.isArray(exp.responsibilities)
+					? exp.responsibilities.join('\n')
+					: (exp.responsibilities || '');
+			});
+			this.experienceValues.set(expValues);
+		}
 		this.builderMode.set('form');
 	}
 

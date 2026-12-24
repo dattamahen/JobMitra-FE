@@ -151,6 +151,7 @@ export class ResumeFormsComponent {
 	}
 
 	buildTemplateData(resume: Resume): ResumeData {
+		const u = this.user() as any;
 		return {
 			personalInfo: resume.sections.personal_info,
 			summary: resume.sections.summary,
@@ -159,6 +160,8 @@ export class ResumeFormsComponent {
 			skills: convertSkillsValues(this.skillsValues()),
 			projects: convertProjectsValues(this.projectsValues()),
 			certifications: convertCertificationsValues(this.certificationsValues()),
+			tools: Array.isArray(u?.tools) ? u.tools : [],
+			aiTools: Array.isArray(u?.ai_tools) ? u.ai_tools : [],
 		};
 	}
 }

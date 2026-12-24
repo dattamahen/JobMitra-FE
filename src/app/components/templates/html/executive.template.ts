@@ -158,6 +158,20 @@ export function executiveTemplate(d: ResumeData): string {
 				${d.skills.technical.map(s => `<li>${skillName(s)}</li>`).join('')}
 			</ul>` : ''}
 
+			<!-- Tools -->
+			${d.tools.length ? `
+			<div class="sb-title">Tools</div>
+			<ul class="sb-list">
+				${d.tools.map(t => `<li>${t}</li>`).join('')}
+			</ul>` : ''}
+
+			<!-- AI Tools -->
+			${d.aiTools.length ? `
+			<div class="sb-title">AI Tools</div>
+			<ul class="sb-list">
+				${d.aiTools.map(t => `<li>${t}</li>`).join('')}
+			</ul>` : ''}
+
 			<!-- Certifications -->
 			${d.certifications.length ? `
 			<div class="sb-title">Certification</div>

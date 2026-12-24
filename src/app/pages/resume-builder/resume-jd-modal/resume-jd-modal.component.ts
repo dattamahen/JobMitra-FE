@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal, computed } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -31,7 +31,7 @@ export class ResumeJdModalComponent {
 	certificationsValues = input.required<Record<string, unknown>>();
 	personalInfoValues = input.required<Record<string, unknown>>();
 	closed = output<void>();
-	tailoredApplied = output<{ summary: string; skills: Record<string, unknown> }>();
+	tailoredApplied = output<{ summary: string; skills: Record<string, unknown>; workExperience: unknown[] }>();
 
 	private resumeService = inject(ResumeService);
 	private resumeTemplateService = inject(ResumeTemplateService);
@@ -46,7 +46,10 @@ export class ResumeJdModalComponent {
 	isTailoring = signal(false);
 	isDownloading = signal(false);
 	showTemplatePicker = signal(false);
-	tailoredData = signal<{ summary: string; skills: string[]; matchPct: number } | null>(null);
+	tailoredData = signal<{ summary: string; skills: string[]; matchPct: number; workExperience: unknown[]; requiredSkills: string[]; missingSkills: string[] } | null>(null);
+	addingSkill = signal<string | null>(null);
+	addedSkills = signal<Set<string>>(new Set());
+	hasSkillsPanel = computed(() => (this.tailoredData()?.missingSkills?.length ?? 0) > 0);
 	private jdFile: File | null = null;
 
 	onOverlayClick(event: MouseEvent): void {
@@ -77,12 +80,33 @@ export class ResumeJdModalComponent {
 		this.isTailoring.set(true);
 		try {
 			const result = await this.resumeTailorService.tailorResumeByJd(this.jdText(), this.jdFile ?? undefined);
-			this.tailoredData.set({ summary: result.tailored_summary, skills: result.tailored_skills, matchPct: result.match_percentage });
+			this.tailoredData.set({
+				summary: result.tailored_summary,
+				skills: result.tailored_skills,
+				matchPct: result.match_percentage,
+				workExperience: result.tailored_work_experience ?? [],
+				requiredSkills: result.required_skills ?? [],
+				missingSkills: result.missing_skills ?? [],
+			});
+			this.addedSkills.set(new Set());
 			this.step.set(2);
 		} catch {
 			this.snackBar.open('Failed to tailor resume. Please try again.', 'Close', { duration: 3000 });
 		} finally {
 			this.isTailoring.set(false);
+		}
+	}
+
+	async addSkillToProfile(skill: string): Promise<void> {
+		if (this.addingSkill()) return;
+		this.addingSkill.set(skill);
+		try {
+			await this.resumeTailorService.addSkillToProfile(skill);
+			this.addedSkills.update(s => new Set([...s, skill]));
+		} catch {
+			this.snackBar.open('Failed to add skill. Please try again.', 'Close', { duration: 3000 });
+		} finally {
+			this.addingSkill.set(null);
 		}
 	}
 
@@ -95,7 +119,7 @@ export class ResumeJdModalComponent {
 			skillsValues[`technical_skills_item_${i}_version`] = '';
 			skillsValues[`technical_skills_item_${i}_experience`] = '';
 		});
-		this.tailoredApplied.emit({ summary: td.summary, skills: skillsValues });
+		this.tailoredApplied.emit({ summary: td.summary, skills: skillsValues, workExperience: td.workExperience });
 		this.closed.emit();
 	}
 
@@ -119,6 +143,8 @@ export class ResumeJdModalComponent {
 				skills: { technical: td.skills.map(s => ({ name: s })), soft: [] },
 				projects: convertProjectsValues(this.projectsValues()),
 				certifications: convertCertificationsValues(this.certificationsValues()),
+				tools: [],
+				aiTools: [],
 			});
 			const filename = (resume.sections.personal_info?.full_name as string) || 'Resume';
 			const blob = await this.apiService.postBlob('/resume/generate-pdf', { html, filename });
