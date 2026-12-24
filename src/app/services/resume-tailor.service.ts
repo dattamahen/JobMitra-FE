@@ -7,8 +7,19 @@ import { environment } from '../../environments/environment';
 export interface TailorByJdResponse {
 	tailored_summary: string;
 	tailored_skills: string[];
+	tailored_work_experience: WorkExperienceEntry[];
 	match_percentage: number;
 	message: string;
+	required_skills: string[];
+	missing_skills: string[];
+}
+
+export interface WorkExperienceEntry {
+	company: string;
+	role: string;
+	start_date: string;
+	end_date: string;
+	responsibilities: string[];
 }
 
 export interface TailorRequest {
@@ -96,6 +107,20 @@ export interface ApplyJobResponse {
 })
 export class ResumeTailorService {
 	constructor(private apiService: ApiService) {}
+
+	/** Add a single skill to the user's profile. */
+	addSkillToProfile(skill: string): Promise<{ message: string; success: boolean }> {
+		const baseUrl = environment.apiUrl || 'http://localhost:8000';
+		const token = localStorage.getItem('jobmitra_token');
+		return fetch(`${baseUrl}/api/v1/auth/profile/add-skill`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				...(token ? { Authorization: `Bearer ${token}` } : {}),
+			},
+			body: JSON.stringify({ skill }),
+		}).then(r => { if (!r.ok) throw new Error('Add skill failed'); return r.json(); });
+	}
 
 	tailorResumeByJd(jdText: string, jdFile?: File): Promise<TailorByJdResponse> {
 		const form = new FormData();

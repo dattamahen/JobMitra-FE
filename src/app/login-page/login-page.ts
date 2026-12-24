@@ -6,6 +6,7 @@ import { Subject } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { debounceTime, distinctUntilChanged, filter } from 'rxjs/operators';
 import { MatIconModule } from '@angular/material/icon';
+import { UiOtpTimerComponent } from '../shared/ui';
 
 import { DynamicFormComponent } from '../shared/components/dynamic-form/dynamic-form.component';
 import { FormConfig } from '../shared/interfaces/form.interfaces';
@@ -35,6 +36,7 @@ import { LpFooter } from './components/lp-footer/lp-footer';
 		MatIconModule, DynamicFormComponent, FormsModule,
 		LpTrustLogos, LpProducts, LpStats, LpSteps,
 		LpTestimonials, LpPricing, LpCta, LpFooter,
+		UiOtpTimerComponent,
 	],
 	templateUrl: './login-page.html',
 	styleUrl: './login-page.css',
@@ -282,6 +284,12 @@ export class LoginPage implements OnInit, OnDestroy {
 			}
 		}
 		this.emailInput$.next(email);
+	}
+
+	onOtpExpired(): void {
+		this.otpStep.set('idle');
+		this.otpError.set('OTP expired. Please request a new one.');
+		this.cdr.markForCheck();
 	}
 
 	sendOtp(): void {

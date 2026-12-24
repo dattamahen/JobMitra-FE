@@ -20,5 +20,6 @@ export { UiContactListComponent }    from './contact-list/contact-list.component
 export { UiPreferenceListComponent } from './preference-list/preference-list.component';
 export { UiAsyncButtonComponent }    from './async-button/async-button.component';
 export { UiDialogComponent }         from './dialog/dialog.component';
+export { UiOtpTimerComponent }       from './otp-timer/otp-timer.component';
 
 export * from './ui.types';

@@ -1,0 +1,12 @@
+<div class="otp-timer" [class.otp-timer--expired]="isExpired()" role="timer" aria-live="polite" [attr.aria-label]="'OTP expires in ' + display()">
+  <div class="otp-timer__track">
+    <div class="otp-timer__bar" [style.width.%]="progressPct()"></div>
+  </div>
+  <span class="otp-timer__label">
+    @if (isExpired()) {
+      OTP expired
+    } @else {
+      OTP expires in <strong>{{ display() }}</strong>
+    }
+  </span>
+</div>

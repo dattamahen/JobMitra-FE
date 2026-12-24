@@ -120,6 +120,74 @@
 
 .jd-match-badge strong { color: #16a34a; }
 
+.jd-skills-panel {
+	padding: 14px 16px;
+	background: #fffbf0;
+	border: 1.5px solid #fde68a;
+	border-radius: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.jd-skills-panel__title {
+	margin: 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: #92400e;
+}
+
+.jd-skills-panel__title mat-icon { font-size: 18px; width: 18px; height: 18px; color: #d97706; }
+
+.jd-skills-panel__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.jd-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 5px 12px;
+	border-radius: 20px;
+	font-size: 0.78rem;
+	font-weight: 500;
+	min-height: 32px;
+	border: none;
+	cursor: default;
+}
+
+.jd-chip--have {
+	background: #dcfce7;
+	color: #166534;
+}
+
+.jd-chip--missing {
+	background: #fff7ed;
+	color: #9a3412;
+	border: 1.5px solid #fed7aa;
+	cursor: pointer;
+	transition: background 0.15s, transform 0.1s;
+}
+
+.jd-chip--missing:hover:not(:disabled) { background: #ffedd5; transform: scale(1.03); }
+.jd-chip--missing:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.jd-chip--added {
+	background: #dcfce7;
+	color: #166534;
+	border-color: #bbf7d0;
+	cursor: default;
+}
+
+.jd-chip mat-icon, .jd-chip__spinner { font-size: 14px; width: 14px; height: 14px; }
+
+.jd-skills-panel__hint {
+	margin: 0;
+	font-size: 0.75rem;
+	color: #92400e;
+	opacity: 0.8;
+}
 
 @media (max-width: 480px) {
 	.jd-modal { padding: 20px; }
