@@ -442,15 +442,14 @@ export class JobSearchPage implements OnInit {
 				if (!user) { this.mockInterviewLoadingId.set(null); return; }
 				const dialogRef = this.mockInterviewService.startInterviewWithLoading('technical', user);
 				this.mockInterviewLoadingId.set(null);
-				this.apiService.post('/get-interview-prompt', {
-					role: user.current_job_title || job.title,
-					experience_years: Number(user.experience_years) || 0,
-					skills: user.skills || [],
-					interview_type: 'technical',
-					generate_questions: true,
+				this.apiService.post('/api/v1/mock-interview/start-from-jd', {
+					job_id: jobId,
+					job_source: this.source(),
 					job_title: job.title,
+					company: job.company,
 					job_description: job.description,
-					job_skills_required: job.skills_required
+					job_skills_required: job.skills_required,
+					interview_type: 'technical',
 				}).pipe(takeUntilDestroyed(this.destroyRef))
 					.subscribe({
 						next: (response: any) => dialogRef.componentInstance.loadQuestions(response),

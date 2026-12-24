@@ -16,7 +16,7 @@ import { SIGNUP_PAGE_CONSTANTS } from './signup.constants';
 import { SIGNUP_TEXT } from '../../data/signup-data';
 import { emailValidator } from '../../validators/email.validator';
 import { passwordStrengthValidator } from '../../validators/password.validator';
-import { UiHeroBannerComponent } from '../../shared/ui';
+import { UiHeroBannerComponent, UiOtpTimerComponent } from '../../shared/ui';
 import type { HeroBannerConfig } from '../../shared/ui/ui.types';
 
 @Component({
@@ -36,7 +36,8 @@ import type { HeroBannerConfig } from '../../shared/ui/ui.types';
 		MatSnackBarModule,
 		MatProgressSpinnerModule,
 		MatIconModule,
-		UiHeroBannerComponent
+		UiHeroBannerComponent,
+		UiOtpTimerComponent,
 	],
 })
 export class SignupPage implements OnInit {
@@ -100,6 +101,11 @@ export class SignupPage implements OnInit {
 		this.showPassword.set(false);
 		this.showConfirmPassword.set(false);
 		this.otpStep.set('idle');
+	}
+
+	onOtpExpired(): void {
+		this.otpStep.set('idle');
+		this.snackBar.open('OTP expired. Please request a new one.', 'Close', { duration: 4000 });
 	}
 
 	sendOtp(): void {

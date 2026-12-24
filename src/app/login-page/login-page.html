@@ -227,6 +227,7 @@
 							</button>
 						</div>
 						<a class="resend-link" (click)="sendOtp()" tabindex="0" (keydown.enter)="sendOtp()">Resend OTP</a>
+						<app-ui-otp-timer [maxSeconds]="120" (expired)="onOtpExpired()" />
 					}
 					@if (otpStep() === 'verified') {
 						<p class="otp-status otp-status--verified">✓ Email verified</p>

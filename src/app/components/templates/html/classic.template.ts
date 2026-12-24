@@ -115,6 +115,16 @@ export function classicTemplate(d: ResumeData): string {
 			<div class="s-line"></div>
 			${d.skills.technical.map(s => `<div class="skill-item">${skillName(s)}</div>`).join('')}` : ''}
 
+			${d.tools.length ? `
+			<div class="s-title" style="margin-top:18px">Tools</div>
+			<div class="s-line"></div>
+			${d.tools.map(t => `<div class="skill-item">${t}</div>`).join('')}` : ''}
+
+			${d.aiTools.length ? `
+			<div class="s-title" style="margin-top:18px">AI Tools</div>
+			<div class="s-line"></div>
+			${d.aiTools.map(t => `<div class="skill-item">${t}</div>`).join('')}` : ''}
+
 			<div class="s-title" style="margin-top:18px">Other Details</div>
 			<div class="s-line"></div>
 			${location ? `<div class="detail-row"><span class="detail-label">City</span><span class="detail-value">${location}</span></div>` : ''}

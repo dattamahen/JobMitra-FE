@@ -55,6 +55,7 @@
 								</button>
 								<button mat-button type="button" (click)="sendOtp()">Resend</button>
 							</div>
+							<app-ui-otp-timer [maxSeconds]="120" (expired)="onOtpExpired()" />
 						</div>
 					}
 
